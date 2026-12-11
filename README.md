@@ -254,6 +254,38 @@ the offending allele. See `?gen_haps` for both. Pass
 `preserve_group = TRUE` to keep each sample's own
 group instead of overwriting it with `"ND"`.
 
+### `nmfs_pbt2ckmrout()` — convert NMFS PBT/CKMR family output to CKMRsim PO format
+
+Reads an NMFS parentage-based tagging (PBT) / CKMR full-sibling family Excel
+workbook (or data frame) and expands every valid offspring–parent pair into the
+pairwise parent-offspring (PO) table layout produced by CKMRsim (`D2_indiv`,
+`D1_indiv`, plus `NA` placeholders for `logl_ratio`, `num_loc`,
+`total_incompat`, `total_compat`, and `fraction_incompat`). Summary/total rows
+are automatically skipped.
+
+Both NMFS parent-column layouts are supported and auto-detected by default
+(`format = "auto"`):
+
+- **`"ma_pa"`**: separate `ma` and `pa` columns alongside `kid1`, `kid2`, ...
+- **`"pair"`**: a single `pair` column with up to two parent IDs separated by
+  `pair_sep` (default `":"`, using `NA` for a missing second parent such as
+  `"C250006TOU:NA"`), with or without an unlabeled leading index column.
+
+```r
+# Auto-detects ma/pa or combined pair format; strips trailing _<ROSA> suffix on kid IDs
+po <- nmfs_pbt2ckmrout("Salvage2026_SanJoaquin_ckmr.xlsx")
+
+# Revised combined-pair format, writing directly to a CKMRsim-style TSV
+po_rev <- nmfs_pbt2ckmrout(
+  "Salvage2026_SanJoaquin_ckmr_revised.xlsx",
+  out_file = "Salvage2026_PO_results.tsv",
+  format = "pair"
+)
+
+# Keep full kid IDs (with ROSA/haplotype suffix) if needed
+po_raw_ids <- nmfs_pbt2ckmrout("Salvage2026_SanJoaquin_ckmr.xlsx", strip_kid_suffix = FALSE)
+```
+
 ## Function reference
 
 | Function                     | Purpose                                                            |
@@ -273,6 +305,7 @@ group instead of overwriting it with `"ND"`.
 | `conform_report()`            | QC report from a `conform_genotypes()` run                         |
 | `gen_haps()`                  | Filter/pivot raw haplotype calls into wide genotype layout (GEN_HAPS port) |
 | `gen_haps_report()`           | QC report from a `gen_haps()` run                                   |
+| `nmfs_pbt2ckmrout()`          | Convert NMFS PBT/CKMR family workbooks (`ma`/`pa` or `pair`) to CKMRsim PO format |
 | `get_loci()`                  | Locus names carried by a `geno_data` object                        |
 
 ## Example data

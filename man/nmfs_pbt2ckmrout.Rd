@@ -4,12 +4,19 @@
 \alias{nmfs_pbt2ckmrout}
 \title{Convert NMFS PBT/CKMR full-sibling family output to CKMRsim PO format}
 \usage{
-nmfs_pbt2ckmrout(file, out_file = NULL, sheet = 1, strip_kid_suffix = TRUE)
+nmfs_pbt2ckmrout(
+  file,
+  out_file = NULL,
+  sheet = 1,
+  strip_kid_suffix = TRUE,
+  format = c("auto", "ma_pa", "pair"),
+  pair_sep = ":"
+)
 }
 \arguments{
 \item{file}{Path to an Excel workbook (\code{.xlsx} or \code{.xls}), or a
-\link{data.frame} / \link[tibble:tibble]{tibble::tibble} already containing \code{ma}, \code{pa}, and one or
-more \verb{kid*} columns.}
+\link{data.frame} / \link[tibble:tibble]{tibble::tibble} containing either \code{ma} and \code{pa} columns or
+a \code{pair} column, plus one or more \verb{kid*} columns.}
 
 \item{out_file}{Optional path to write the output as a tab-separated (\code{.tsv})
 file. When \code{NULL} (the default), no file is written and the tibble is
@@ -22,12 +29,20 @@ sheet name (character) or 1-based sheet index (numeric). Defaults to \code{1}.}
 trailing \verb{_<ROSA/haplotype>} suffix from offspring (\code{D2_indiv}) sample IDs
 (e.g. \code{"C260698CVP_LNNLLNLLLLLL"} becomes \code{"C260698CVP"}), while preserving
 parent (\code{D1_indiv}) IDs verbatim.}
+
+\item{format}{Input parent-column layout: \code{"auto"} (the default) detects
+whether the input has separate \code{ma}/\code{pa} columns (\code{"ma_pa"}) or a combined
+\code{pair} column (\code{"pair"}). Specify \code{"ma_pa"} or \code{"pair"} explicitly to
+require a particular format.}
+
+\item{pair_sep}{Single non-empty string separating parent IDs inside the
+\code{pair} column when using the \code{"pair"} format. Defaults to \code{":"}.}
 }
 \value{
 A \link[tibble:tibble]{tibble::tibble} with columns:
 \describe{
 \item{\code{D2_indiv}}{Character. Offspring (juvenile / kid) sample ID.}
-\item{\code{D1_indiv}}{Character. Candidate parent (\code{ma} or \code{pa}) sample ID.}
+\item{\code{D1_indiv}}{Character. Candidate parent (\code{ma}, \code{pa}, or element of \code{pair}) sample ID.}
 \item{\code{logl_ratio}}{Numeric (\code{NA_real_}). Log-likelihood ratio placeholder.}
 \item{\code{num_loc}}{Integer (\code{NA_integer_}). Number of loci compared placeholder.}
 \item{\code{total_incompat}}{Integer (\code{NA_integer_}). Incompatible loci count placeholder.}
@@ -37,20 +52,31 @@ A \link[tibble:tibble]{tibble::tibble} with columns:
 }
 \description{
 Reads an NMFS parentage-based tagging (PBT) / CKMR full-sibling family
-workbook (such as \code{Salvage2026_SanJoaquin_ckmr.xlsx}), where each row lists a
-reconstructed family (\code{ma}, \code{pa}, \code{fs_fam_size}, and \code{kid1}, \code{kid2}, ...),
-and expands every valid offspring-parent pair into the pairwise
-parent-offspring (PO) table layout produced by CKMRsim (matching e.g.
-\code{Coleman_BY25_PO_results.tsv}). Columns not present in the NMFS family
-summary (\code{logl_ratio}, \code{num_loc}, \code{total_incompat}, \code{total_compat},
-\code{fraction_incompat}) are populated with \code{NA}.
+workbook where each row lists a reconstructed family and expands every valid
+offspring-parent pair into the pairwise parent-offspring (PO) table layout
+produced by CKMRsim (matching e.g. \code{Coleman_BY25_PO_results.tsv}). Columns
+not present in the NMFS family summary (\code{logl_ratio}, \code{num_loc},
+\code{total_incompat}, \code{total_compat}, \code{fraction_incompat}) are populated with
+\code{NA}.
 }
 \details{
-Summary or total rows at the bottom of the sheet (where \code{ma} and \code{pa} or all
+Two NMFS family layouts are supported:
+\itemize{
+\item \code{"ma_pa"} (e.g. \code{Salvage2026_SanJoaquin_ckmr.xlsx}): separate \code{ma} and \code{pa}
+parent columns alongside \code{kid1}, \code{kid2}, ...
+\item \code{"pair"} (e.g. \code{Salvage2026_SanJoaquin_ckmr_revised.xlsx}): a single \code{pair}
+column with up to two parent IDs separated by \code{pair_sep} (default \code{":"},
+using \code{"NA"} when only one parent is assigned, e.g. \code{"C250006TOU:NA"}),
+optionally with an unlabeled leading index column and \code{size}, \code{kid1},
+\code{kid2}, ...
+}
+
+Summary or total rows at the bottom of the sheet (where parent columns or all
 \verb{kid*} columns are empty / \code{NA}) are automatically ignored.
 }
 \examples{
-df <- data.frame(
+# Split ma/pa format
+df_ma_pa <- data.frame(
   index = c(1, 2, NA),
   ma = c("C250002MER", "T166266_7949_scarfF_2018", NA),
   pa = c("NA", "T246584_SJRRP2025ADULT132_returnM", NA),
@@ -59,6 +85,15 @@ df <- data.frame(
   kid2 = c("C260734CVP_LNNLLNLLLLLL", NA, NA),
   stringsAsFactors = FALSE
 )
-nmfs_pbt2ckmrout(df)
+nmfs_pbt2ckmrout(df_ma_pa)
+
+# Combined pair format ("parent1:parent2")
+df_pair <- data.frame(
+  pair = c("C250006TOU:NA", "T202891_11990_scarfM_2020:T207848_12895_scarfF_2021"),
+  size = c(1, 1),
+  kid1 = c("C251231CVP_ENNEENEEEEEE", "C260740CVP_ENNEENEEEEEE"),
+  stringsAsFactors = FALSE
+)
+nmfs_pbt2ckmrout(df_pair, format = "pair")
 
 }
